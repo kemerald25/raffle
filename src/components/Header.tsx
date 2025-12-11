@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { Rocket } from 'lucide-react';
-import { Button } from './ui/button';
 
 export function Header() {
     return (
@@ -10,11 +9,6 @@ export function Header() {
                     <Rocket className="h-6 w-6" />
                     Raffle Rocket
                 </Link>
-                <Button asChild variant="ghost">
-                    <Link href="/admin">
-                        Admin Panel
-                    </Link>
-                </Button>
             </div>
         </header>
     );
