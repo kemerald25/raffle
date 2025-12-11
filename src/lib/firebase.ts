@@ -3,23 +3,30 @@ import { getFirestore, connectFirestoreEmulator } from "firebase/firestore";
 import { getAuth, connectAuthEmulator } from "firebase/auth";
 
 const firebaseConfig: FirebaseOptions = {
-  apiKey: "AIzaSyC3ciZq1uZP86dQvqEkD39xyIiRPPnDYjM",
-  authDomain: "lenar-2dcb3.firebaseapp.com",
-  projectId: "lenar-2dcb3",
-  storageBucket: "lenar-2dcb3.appspot.com",
-  messagingSenderId: "703529874844",
-  appId: "1:703529874844:web:1ac76b21a858590fed0459",
-  measurementId: "G-Y44VQ0Z5BW"
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
 };
 
 function initializeFirebase() {
   const isConfigured = getApps().length > 0;
+  
+  if (!firebaseConfig.apiKey) {
+    console.error("Firebase API key is missing. Please check your environment variables.");
+    // Return mock objects or handle appropriately
+    return { app: null, auth: null, firestore: null };
+  }
+  
   const app = isConfigured ? getApp() : initializeApp(firebaseConfig);
   const auth = getAuth(app);
   const firestore = getFirestore(app);
 
-  if (process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATOR === 'true' && !('_emulator' in auth)) {
+  if (process.env.NODE_ENV === 'development' && process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATOR === 'true' && !('_emulator' in auth)) {
     const host = process.env.NEXT_PUBLIC_FIREBASE_EMULATOR_HOST || '127.0.0.1';
+    console.log(`Connecting to Firebase Emulator at ${host}`);
     connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
     connectFirestoreEmulator(firestore, host, 8080);
   }
@@ -27,7 +34,5 @@ function initializeFirebase() {
   return { app, auth, firestore };
 }
 
-const { app, auth, firestore } = initializeFirebase();
-
-export { app, auth, firestore, initializeFirebase };
-export const db = firestore; // for backwards compatibility with actions
+const { firestore } = initializeFirebase();
+export const db = firestore!;

@@ -1,6 +1,6 @@
 'use server';
 
-import { db } from './firebase-admin';
+import { db } from './firebase';
 import { collection, addDoc, getDocs, doc, setDoc, getDoc, query, where, limit, serverTimestamp, getCountFromServer } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
@@ -52,7 +52,7 @@ export async function enterRaffle(values: { name: string; email: string }): Prom
     } catch (error) {
         console.error("Error entering raffle: ", error);
         if (error instanceof Error && (error.message.includes('permission-denied') || error.message.includes('PERMISSION_DENIED'))) {
-            return { error: 'Firestore Security Rules are denying access. Please ensure your rules are configured correctly.' };
+            return { error: 'Firestore Security Rules are denying access. Please ensure your rules allow "create" on the "raffle_entries" collection.' };
         }
         return { error: 'A server error occurred. Please try again later.' };
     }
@@ -75,6 +75,8 @@ export async function getWinner(): Promise<RaffleEntry | null> {
         const winnerDoc = await getDoc(winnerDocRef);
         
         if (winnerDoc.exists()) {
+            // Note: Timestamps will be unconverted. For client-side display,
+            // they need to be converted to Date objects.
             return winnerDoc.data() as RaffleEntry;
         }
         return null;
@@ -86,8 +88,8 @@ export async function getWinner(): Promise<RaffleEntry | null> {
 
 export async function drawWinner(): Promise<{ winner?: RaffleEntry; error?: string }> {
     try {
-        const winner = await getWinner();
-        if (winner) {
+        const currentWinner = await getWinner();
+        if (currentWinner) {
             return { error: 'A winner has already been drawn.' };
         }
 
@@ -98,13 +100,15 @@ export async function drawWinner(): Promise<{ winner?: RaffleEntry; error?: stri
             return { error: 'There are no entries to draw from.' };
         }
 
-        const entries = entriesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as RaffleEntry[];
+        const entries = entriesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as (RaffleEntry & {id: string})[];
         
         const randomIndex = Math.floor(Math.random() * entries.length);
         const winningEntry = entries[randomIndex];
 
         const winnerDocRef = doc(db, 'raffle_meta', 'winner');
-        await setDoc(winnerDocRef, winningEntry);
+        // The winning entry object doesn't need the internal `id` field
+        const { id, ...winnerData } = winningEntry;
+        await setDoc(winnerDocRef, winnerData);
 
         revalidatePath('/');
         revalidatePath('/admin');
@@ -112,6 +116,9 @@ export async function drawWinner(): Promise<{ winner?: RaffleEntry; error?: stri
         return { winner: winningEntry };
     } catch (error) {
         console.error("Error drawing winner: ", error);
+        if (error instanceof Error && (error.message.includes('permission-denied') || error.message.includes('PERMISSION_DENIED'))) {
+             return { error: 'Firestore Security Rules are denying access. Make sure the rules allow "write" on "raffle_meta/winner".' };
+        }
         return { error: 'An unexpected error occurred while drawing the winner.' };
     }
 }
