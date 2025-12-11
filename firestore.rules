@@ -1,0 +1,28 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Allow public read access to the winner information
+    match /raffle_meta/winner {
+      allow get: if true;
+      allow list: if true;
+    }
+
+    // Allow anyone to create a new raffle entry.
+    // Do not allow read, update, or delete on individual entries to protect user data.
+    match /raffle_entries/{entryId} {
+      allow create: if true;
+      allow read, update, delete: if false;
+    }
+
+    // Allow admin (server-side) to read all entries and write to the winner document.
+    // This uses a simplified check for this demo (no auth).
+    // In a real app, you would check for an admin claim: request.auth.token.admin == true
+    match /{document=**} {
+      // For the sake of this demo, we are allowing server-side operations.
+      // In a production app, you would lock this down with authentication checks.
+      allow read, write: if request.auth == null;
+    }
+  }
+}

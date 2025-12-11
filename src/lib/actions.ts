@@ -1,6 +1,6 @@
 'use server';
 
-import { db } from './firebase';
+import { db } from './firebase-admin';
 import { collection, addDoc, getDocs, doc, setDoc, getDoc, query, where, limit, serverTimestamp, getCountFromServer } from 'firebase/firestore';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
@@ -13,6 +13,13 @@ const RaffleSchema = z.object({
 
 function generateTicketId(): string {
     return Math.random().toString(36).substring(2, 8).toUpperCase();
+}
+
+async function sendTicketEmail(name: string, email: string, ticketId: string) {
+    // TODO: Implement actual email sending logic here
+    console.log(`Sending ticket ${ticketId} to ${name} at ${email}`);
+    // For now, we'll just simulate a successful email send
+    return Promise.resolve();
 }
 
 export async function enterRaffle(values: { name: string; email: string }): Promise<{ ticketId?: string; error?: string }> {
@@ -45,12 +52,18 @@ export async function enterRaffle(values: { name: string; email: string }): Prom
             ticketId,
             createdAt: serverTimestamp()
         });
+
+        // Send email to user
+        await sendTicketEmail(name, email, ticketId);
         
         revalidatePath('/');
         revalidatePath('/admin');
         return { ticketId };
     } catch (error) {
         console.error("Error entering raffle: ", error);
+        if (error instanceof Error && error.message.includes('permission-denied') || error.message.includes('PERMISSION_DENIED')) {
+            return { error: 'Firestore Security Rules are denying access. Please ensure your rules are configured correctly.' };
+        }
         return { error: 'A server error occurred. Please try again later.' };
     }
 }

@@ -1,0 +1,63 @@
+{
+  "entities": {
+    "raffleEntry": {
+      "title": "Raffle Entry",
+      "description": "A single entry into the raffle.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The name of the participant."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "The email of the participant."
+        },
+        "ticketId": {
+          "type": "string",
+          "description": "The unique ticket ID for the entry."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The timestamp when the entry was created."
+        }
+      },
+      "required": [
+        "name",
+        "email",
+        "ticketId",
+        "createdAt"
+      ]
+    },
+    "raffleMeta": {
+      "title": "Raffle Meta",
+      "description": "Metadata about the raffle, like the winner.",
+      "type": "object",
+      "properties": {
+        "winner": {
+          "$ref": "#/backend/entities/raffleEntry",
+          "description": "The winning entry of the raffle."
+        }
+      }
+    }
+  },
+  "auth": {
+    "providers": []
+  },
+  "firestore": {
+    "/raffle_entries/{entryId}": {
+      "schema": {
+        "$ref": "#/backend/entities/raffleEntry"
+      },
+      "description": "Collection of all raffle entries."
+    },
+    "/raffle_meta/{metaId}": {
+      "schema": {
+        "$ref": "#/backend/entities/raffleMeta"
+      },
+      "description": "Metadata for the raffle, including the winner."
+    }
+  }
+}
