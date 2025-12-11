@@ -5,7 +5,6 @@ import { collection, addDoc, getDocs, doc, setDoc, getDoc, query, where, limit, 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import type { RaffleEntry } from './types';
-import { sendTicketEmail } from '@/ai/flows/send-email-flow';
 
 const RaffleSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
@@ -46,12 +45,6 @@ export async function enterRaffle(values: { name: string; email: string }): Prom
             ticketId,
             createdAt: serverTimestamp()
         });
-
-        // Send email to user
-        const emailResult = await sendTicketEmail({ name, email, ticketId });
-        console.log('Email sending simulated. For a real app, integrate an email service here.');
-        console.log('Generated Email Subject:', emailResult.subject);
-        console.log('Generated Email Body:', emailResult.body);
         
         revalidatePath('/');
         revalidatePath('/admin');
