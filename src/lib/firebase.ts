@@ -3,12 +3,13 @@ import { getFirestore, connectFirestoreEmulator } from "firebase/firestore";
 import { getAuth, connectAuthEmulator } from "firebase/auth";
 
 const firebaseConfig: FirebaseOptions = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
+  apiKey: "AIzaSyC3ciZq1uZP86dQvqEkD39xyIiRPPnDYjM",
+  authDomain: "lenar-2dcb3.firebaseapp.com",
+  projectId: "lenar-2dcb3",
+  storageBucket: "lenar-2dcb3.appspot.com",
+  messagingSenderId: "703529874844",
+  appId: "1:703529874844:web:1ac76b21a858590fed0459",
+  measurementId: "G-Y44VQ0Z5BW"
 };
 
 function initializeFirebase() {

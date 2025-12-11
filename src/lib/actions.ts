@@ -5,6 +5,7 @@ import { collection, addDoc, getDocs, doc, setDoc, getDoc, query, where, limit, 
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import type { RaffleEntry } from './types';
+import { sendTicketEmail } from '@/ai/flows/send-email-flow';
 
 const RaffleSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
@@ -13,13 +14,6 @@ const RaffleSchema = z.object({
 
 function generateTicketId(): string {
     return Math.random().toString(36).substring(2, 8).toUpperCase();
-}
-
-async function sendTicketEmail(name: string, email: string, ticketId: string) {
-    // TODO: Implement actual email sending logic here
-    console.log(`Sending ticket ${ticketId} to ${name} at ${email}`);
-    // For now, we'll just simulate a successful email send
-    return Promise.resolve();
 }
 
 export async function enterRaffle(values: { name: string; email: string }): Promise<{ ticketId?: string; error?: string }> {
@@ -54,14 +48,17 @@ export async function enterRaffle(values: { name: string; email: string }): Prom
         });
 
         // Send email to user
-        await sendTicketEmail(name, email, ticketId);
+        const emailResult = await sendTicketEmail({ name, email, ticketId });
+        console.log('Email sending simulated. For a real app, integrate an email service here.');
+        console.log('Generated Email Subject:', emailResult.subject);
+        console.log('Generated Email Body:', emailResult.body);
         
         revalidatePath('/');
         revalidatePath('/admin');
         return { ticketId };
     } catch (error) {
         console.error("Error entering raffle: ", error);
-        if (error instanceof Error && error.message.includes('permission-denied') || error.message.includes('PERMISSION_DENIED')) {
+        if (error instanceof Error && (error.message.includes('permission-denied') || error.message.includes('PERMISSION_DENIED'))) {
             return { error: 'Firestore Security Rules are denying access. Please ensure your rules are configured correctly.' };
         }
         return { error: 'A server error occurred. Please try again later.' };
